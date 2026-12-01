@@ -25,7 +25,10 @@ public sealed class NamerreOptions
     public List<WatchFolderOptions> WatchFolders { get; set; } = [];
 }
 
-/// <summary>Workload limits; values outside 1 to the ceilings of <see cref="RenameLimits"/> fail startup.</summary>
+/// <summary>
+/// Workload limits; values outside 1 to the ceilings of <see cref="RenameLimits"/> fail startup, except
+/// <see cref="MaxFilesPerRun"/>, which is unlimited at 0 (the default) and otherwise any positive number.
+/// </summary>
 public sealed class LimitsOptions
 {
     public int MaxFilesPerRun { get; set; } = RenameLimits.DefaultFiles;

@@ -32,8 +32,8 @@ public static class DependencyInjection
         // Reading the options validates them, so the store (created before the host starts) fails early too.
         services.AddSingleton<IValidateOptions<NamerreOptions>>(new ValidateOptions<NamerreOptions>(null,
             options => options.Limits.ToLimits().IsValid,
-            "Namerre:Limits values must be between 1 and their ceilings: MaxFilesPerRun "
-            + $"{RenameLimits.CeilingFiles}, MaxStepsPerRun {RenameLimits.CeilingSteps}, "
+            "Namerre:Limits values must be between 1 and their ceilings (MaxFilesPerRun: 0 for no limit, or any "
+            + $"positive number): MaxStepsPerRun {RenameLimits.CeilingSteps}, "
             + $"MaxQueuedJobs {RenameLimits.CeilingQueuedJobs}, MaxConcurrentPreviews {RenameLimits.CeilingConcurrentPreviews}."));
         services.AddSingleton(provider =>
             provider.GetRequiredService<IOptions<NamerreOptions>>().Value.Limits.ToLimits());

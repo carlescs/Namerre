@@ -13,10 +13,10 @@ public sealed class RenameLimitsTests
 
     [Theory]
     [InlineData(200, 32, 32, true)]
-    [InlineData(2000, 64, 256, true)]
+    [InlineData(0, 64, 256, true)]
     [InlineData(1, 1, 1, true)]
-    [InlineData(0, 32, 32, false)]
-    [InlineData(2001, 32, 32, false)]
+    [InlineData(100_000, 32, 32, true)]
+    [InlineData(-1, 32, 32, false)]
     [InlineData(200, 65, 32, false)]
     [InlineData(200, 32, 257, false)]
     [InlineData(200, -1, 32, false)]
@@ -32,8 +32,19 @@ public sealed class RenameLimitsTests
         => Assert.Equal(valid, new RenameLimits(MaxConcurrentPreviews: previews).IsValid);
 
     [Fact]
-    public void DefaultsAreTheHistoricLimits()
-        => Assert.Equal(new RenameLimits(200, 32, 32, 4), RenameLimits.Default);
+    public void DefaultsPlaceNoLimitOnFiles()
+        => Assert.Equal(new RenameLimits(RenameLimits.UnlimitedFiles, 32, 32, 4), RenameLimits.Default);
+
+    [Fact]
+    public void TheEngineAcceptsAnyNumberOfFilesByDefault()
+    {
+        var engine = new PipelineEngine(fileSystem, [new CasePlugin()], RenameLimits.Default);
+
+        engine.ValidateRequest(Request(5000));
+        var empty = Assert.Throws<RenameException>(() => engine.ValidateRequest(Request(0)));
+
+        Assert.Equal("Supply at least 1 file and at most 32 plugin instances.", empty.Message);
+    }
 
     [Fact]
     public void TheEngineEnforcesConfiguredFileAndStepLimits()

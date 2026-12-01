@@ -4,6 +4,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { workflowModeStorageKey } from '../../../../workflow-mode/workflow-mode';
+import { defaultLimits, WorkloadLimits } from '../../../../workload-limits';
 import type { FolderListing } from '../../folder-listing';
 import { FolderPickerComponent } from '../folder-picker/folder-picker.component';
 import { RenamerComponent } from './renamer.component';
@@ -90,7 +91,20 @@ describe('RenamerComponent', () => {
     expect(nextButton().disabled).toBe(true);
   });
 
-  it('blocks advancing a collection larger than 200 files', async () => {
+  it('accepts a collection of any size by default', async () => {
+    await select({
+      ...root,
+      files: Array.from({ length: 201 }, (_, index) => ({
+        ...root.files[0],
+        name: `file-${index}.txt`,
+      })),
+    });
+    expect(nextButton().disabled).toBe(false);
+    expect(main().textContent).not.toContain('at most');
+  });
+
+  it('blocks advancing a collection larger than the configured limit', async () => {
+    TestBed.inject(WorkloadLimits).current.set({ ...defaultLimits, maxFilesPerRun: 200 });
     await select({
       ...root,
       files: Array.from({ length: 201 }, (_, index) => ({

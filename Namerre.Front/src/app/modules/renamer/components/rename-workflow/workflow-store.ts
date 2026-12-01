@@ -17,7 +17,7 @@ import {
   timer,
 } from 'rxjs';
 import { WorkflowMode, type WorkflowModeValue } from '../../../../workflow-mode/workflow-mode';
-import { WorkloadLimits } from '../../../../workload-limits';
+import { fileLimit, WorkloadLimits } from '../../../../workload-limits';
 import { detectCompanions } from '../../companions';
 import { loadPipelineDraft, saveFilesDraft, savePipelineDraft } from '../../draft-storage';
 import { tmdbOptionsHash } from '../../options-hash';
@@ -92,7 +92,9 @@ export class WorkflowStore {
   readonly stageEntered = this.entered.asObservable();
 
   readonly mode = this.workflowMode.mode;
-  readonly maxFiles = computed(() => this.limits.current().maxFilesPerRun);
+  readonly maxFiles = computed(() => fileLimit(this.limits.current()));
+  /** Whether the server limits how many files a run takes. */
+  readonly filesLimited = computed(() => Number.isFinite(this.maxFiles()));
 
   private readonly _files = signal<RenamerFile[]>([]);
   readonly files = this._files.asReadonly();

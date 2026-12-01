@@ -289,16 +289,17 @@ public sealed class PipelineEngine
 
     public void ValidateRequest(PipelineRequest request)
     {
-        if (request.Files is null || request.Plugins is null || request.Files.Count < 1
-            || request.Files.Count > Limits.MaxFilesPerRun || request.Plugins.Count > Limits.MaxStepsPerRun)
-            throw new RenameException("BatchLimit",
-                $"Supply 1–{Limits.MaxFilesPerRun} files and at most {Limits.MaxStepsPerRun} plugin instances.");
+        if (request.Files is null || request.Plugins is null || !Limits.AllowsFiles(request.Files.Count)
+            || request.Plugins.Count > Limits.MaxStepsPerRun)
+            throw new RenameException("BatchLimit", Limits.MaxFilesPerRun == RenameLimits.UnlimitedFiles
+                ? $"Supply at least 1 file and at most {Limits.MaxStepsPerRun} plugin instances."
+                : $"Supply 1–{Limits.MaxFilesPerRun} files and at most {Limits.MaxStepsPerRun} plugin instances.");
         if (request.Files.Any(f => string.IsNullOrWhiteSpace(f.Id) || f.Id.Length > 100 || f.Path is null)
             || request.Files.Select(f => f.Id).Distinct().Count() != request.Files.Count
             || request.Files.Select(f => f.Path).Distinct().Count() != request.Files.Count)
             throw new RenameException("DuplicateFile", "File IDs and source paths must be unique.");
         ValidatePlugins(request.Plugins);
-        if ((request.Selections?.Count ?? 0) > Limits.MaxFilesPerRun * Limits.MaxStepsPerRun)
+        if ((request.Selections?.Count ?? 0) > (long)request.Files.Count * Limits.MaxStepsPerRun)
             throw new RenameException("BatchLimit", "Too many metadata selections.");
         if (request.OnCollision is not (null or PipelineRequest.CollisionReport or PipelineRequest.CollisionAddNumber))
             throw new RenameException("InvalidCollisionMode", "Use Report or AddNumber for onCollision.");

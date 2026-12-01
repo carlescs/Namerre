@@ -1187,8 +1187,7 @@ public sealed class RenamingWorkflowTests : IDisposable
     }
 
     [Theory]
-    [InlineData("MaxFilesPerRun", "0")]
-    [InlineData("MaxFilesPerRun", "2001")]
+    [InlineData("MaxFilesPerRun", "-1")]
     [InlineData("MaxStepsPerRun", "65")]
     [InlineData("MaxQueuedJobs", "257")]
     [InlineData("MaxConcurrentPreviews", "17")]

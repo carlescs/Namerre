@@ -383,8 +383,7 @@ public sealed class PipelineEngineTests
     public async Task RejectsLimitsDuplicateIdsAndVersionsBeforeProcessing()
     {
         var engine = TestPipeline.Create(metadata, fileSystem);
-        var files = Enumerable.Range(0, 201).Select(i => new FileInput(i.ToString(), i + ".txt")).ToArray();
-        await Assert.ThrowsAsync<RenameException>(() => engine.Preview(new(files, []), default));
+        await Assert.ThrowsAsync<RenameException>(() => engine.Preview(new([], []), default));
         await Assert.ThrowsAsync<RenameException>(() => engine.Preview(Request(
             Enumerable.Range(0, 33).Select(i => Plugin(i.ToString(), "case", new { mode = "upper" })).ToArray()), default));
         await Assert.ThrowsAsync<RenameException>(() => engine.Preview(Request([
