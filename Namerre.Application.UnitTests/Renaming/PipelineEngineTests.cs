@@ -407,6 +407,23 @@ public sealed class PipelineEngineTests
             new CancellationToken(true)));
     }
 
+    [Fact]
+    public async Task ComparesOnlyPathsThatCouldBeTheSameSoLargeCollectionsStayFast()
+    {
+        fileSystem.Exists(Arg.Any<string>()).Returns(call => ((string)call[0]).StartsWith("folder/f"));
+        var files = Enumerable.Range(0, 5000).Select(i => new FileInput(i.ToString(), $"folder/f{i}.txt")).ToArray();
+        var preview = await TestPipeline.Create(metadata, fileSystem).Preview(
+            new(files, [Plugin("upper", "case", new { mode = "upper" })])
+            {
+                OnCollision = PipelineRequest.CollisionAddNumber
+            }, default);
+
+        Assert.True(preview.CanPrepare);
+        Assert.Equal(5000, preview.Files.Count);
+        // Each file is compared with its own paths, not with all 5000 others (25 million comparisons before).
+        Assert.InRange(fileSystem.ReceivedCalls().Count(call => call.GetMethodInfo().Name == "SamePath"), 1, 4 * 5000);
+    }
+
     [Theory]
     [InlineData("new-", "", "folder/new-alpha.beta.MKV")]
     [InlineData("", " (copy)", "folder/alpha.beta (copy).MKV")]
