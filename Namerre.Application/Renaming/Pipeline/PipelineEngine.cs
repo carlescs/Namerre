@@ -330,8 +330,11 @@ public sealed class PipelineEngine
             throw new RenameException("BatchLimit", Limits.MaxFilesPerRun == RenameLimits.UnlimitedFiles
                 ? $"Supply at least 1 file and at most {Limits.MaxStepsPerRun} plugin instances."
                 : $"Supply 1–{Limits.MaxFilesPerRun} files and at most {Limits.MaxStepsPerRun} plugin instances.");
-        if (request.Files.Any(f => string.IsNullOrWhiteSpace(f.Id) || f.Id.Length > 100 || f.Path is null)
-            || request.Files.Select(f => f.Id).Distinct().Count() != request.Files.Count
+        if (request.Files.Any(f => f is null || string.IsNullOrWhiteSpace(f.Id)
+                || f.Id.Length > RenameLimits.MaxFileIdLength || f.Path is null))
+            throw new RenameException("InvalidFile",
+                $"Each file needs a source path and an ID of at most {RenameLimits.MaxFileIdLength} characters.");
+        if (request.Files.Select(f => f.Id).Distinct().Count() != request.Files.Count
             || request.Files.Select(f => f.Path).Distinct().Count() != request.Files.Count)
             throw new RenameException("DuplicateFile", "File IDs and source paths must be unique.");
         ValidatePlugins(request.Plugins);

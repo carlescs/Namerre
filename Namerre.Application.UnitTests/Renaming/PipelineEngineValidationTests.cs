@@ -337,9 +337,10 @@ public sealed class PipelineEngineValidationTests
         { new([], []), "BatchLimit" },
         { new(null!, []), "BatchLimit" },
         { new([new("a", "src/a.txt")], null!), "BatchLimit" },
-        { new([new(" ", "src/a.txt")], []), "DuplicateFile" },
-        { new([new(new string('x', 101), "src/a.txt")], []), "DuplicateFile" },
-        { new([new("a", null!)], []), "DuplicateFile" },
+        { new([new(" ", "src/a.txt")], []), "InvalidFile" },
+        { new([new(new string('x', RenameLimits.MaxFileIdLength + 1), "src/a.txt")], []), "InvalidFile" },
+        { new([new("a", null!)], []), "InvalidFile" },
+        { new([null!], []), "InvalidFile" },
         { new([new("a", "src/a.txt"), new("b", "src/a.txt")], []), "DuplicateFile" },
         { new([new("a", "src/a.txt"), new("a", "src/b.txt")], []), "DuplicateFile" },
         { new([new("a", "src/a.txt")], [Plugin("", "case", new { })]), "DuplicateInstance" },
@@ -405,6 +406,15 @@ public sealed class PipelineEngineValidationTests
 
         Assert.False(preview.CanPrepare);
         Assert.Contains(preview.Files[0].Issues, issue => issue.Code == code);
+    }
+
+    [Fact]
+    public void ValidateRequestAcceptsLongPathsUsedAsFileIds()
+    {
+        // The app and watch folders send each file's source path as its ID; long media paths must not be rejected.
+        var path = "Anime/One Piece/" + new string('x', 200) + ".avi";
+        var other = "Anime/One Piece/" + new string('y', 200) + ".avi";
+        engine.ValidateRequest(new([new(path, path), new(other, other)], []));
     }
 
     [Fact]

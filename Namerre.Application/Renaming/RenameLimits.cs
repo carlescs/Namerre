@@ -18,6 +18,10 @@ public sealed record RenameLimits(int MaxFilesPerRun = RenameLimits.DefaultFiles
     public const int CeilingSteps = 64;
     public const int CeilingQueuedJobs = 256;
     public const int CeilingConcurrentPreviews = 16;
+    /// <summary>
+    /// Longest accepted file ID. Clients and watch folders use the source path as the ID, so it matches the path limit.
+    /// </summary>
+    public const int MaxFileIdLength = 2048;
 
     public static RenameLimits Default { get; } = new();
 
