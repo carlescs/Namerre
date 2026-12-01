@@ -432,6 +432,20 @@ describe('RenameWorkflowComponent', () => {
     expect(button('Next: review filenames').disabled).toBe(true);
   });
 
+  it('places no limit on files unless the server sets one', async () => {
+    fixture.componentRef.setInput(
+      'files',
+      Array.from({ length: 250 }, (_, index) => ({
+        ...files[0],
+        name: `f${index}.txt`,
+        path: `f${index}.txt`,
+      })),
+    );
+    await fixture.whenStable();
+    expect(text()).toMatch(/250\s+files selected/);
+    expect(button('Next: review filenames').disabled).toBe(false);
+  });
+
   it('deletes emptied folders by default', async () => {
     await showPreview();
     button('Check files and continue').click();

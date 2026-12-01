@@ -319,8 +319,9 @@ public sealed class RenameService : IRenameService, IUserHistory
     private void ValidateSelection(SelectionRequest request)
     {
         var limit = pipeline.Limits.MaxFilesPerRun;
-        if (request.FileIds is null || request.FileIds.Count < 1 || request.FileIds.Count > limit
+        if (request.FileIds is null || !pipeline.Limits.AllowsFiles(request.FileIds.Count)
             || request.FileIds.Distinct().Count() != request.FileIds.Count)
-            throw new RenameException("InvalidSelection", $"Select 1–{limit} distinct file IDs.");
+            throw new RenameException("InvalidSelection", limit == RenameLimits.UnlimitedFiles
+                ? "Select at least 1 distinct file ID." : $"Select 1–{limit} distinct file IDs.");
     }
 }

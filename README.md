@@ -115,7 +115,7 @@ Application settings live in one `Namerre` section in `Namerre.Api\appsettings.j
       "PreviousCertificates": []
     },
     "Limits": {
-      "MaxFilesPerRun": 200,
+      "MaxFilesPerRun": 0,
       "MaxStepsPerRun": 32,
       "MaxQueuedJobs": 32,
       "MaxConcurrentPreviews": 4
@@ -771,8 +771,8 @@ video's final folder and name plus their own suffix, so a confirmed TMDB match, 
 hand-edited name of the video apply to them, and they need no TMDB match of their own; step
 counters number the videos only. They stay separate files in the plan and the run (marked with
 `companionOf`, the video's file ID), so journaling, rollback and recovery still work per file —
-selecting a video for undo selects its related files too — and they count toward the 200-file
-limit. The API option is `includeCompanions` on the pipeline request (off unless sent).
+selecting a video for undo selects its related files too — and they count toward the file limit,
+if one is configured. The API option is `includeCompanions` on the pipeline request (off unless sent).
 
 Plugins run on the server. Each enabled instance receives the preceding instance's
 output, and the preview shows the intermediate names and final relative destination.
@@ -1308,17 +1308,18 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Workload limits
 
-By default a run accepts up to 200 files and 32 plugin instances, and the durable queue
-accepts up to 32 queued jobs, reporting overload explicitly. `Namerre:Limits` changes them
-(`MaxFilesPerRun` up to 2000, `MaxStepsPerRun` up to 64, `MaxQueuedJobs` up to 256,
-`MaxConcurrentPreviews` up to 16, for
-example `Namerre__Limits__MaxFilesPerRun=500`); a value outside 1 to its ceiling stops
-startup. Larger runs mean longer preparation, since every file is hashed or checked, and
+By default a run accepts any number of files and up to 32 plugin instances, and the durable
+queue accepts up to 32 queued jobs, reporting overload explicitly. `Namerre:Limits` changes them
+(`MaxFilesPerRun` is 0 for no limit or any positive number, `MaxStepsPerRun` up to 64,
+`MaxQueuedJobs` up to 256, `MaxConcurrentPreviews` up to 16, for
+example `Namerre__Limits__MaxFilesPerRun=500`); a negative file limit or another value outside 1
+to its ceiling stops startup. Larger runs mean longer preparation, since every file is hashed or checked, and
 larger journal writes while they execute. Signed-in sessions receive the effective limits
 (`limits` on `GET /api/auth/session`), so the app shows the configured numbers. These
 bounds do not prescribe which types to use or their order; repeated instances are
-independently configured. Larger collections can still be browsed, but must be split
-before preparing a run.
+independently configured. With a file limit set, larger collections can still be browsed,
+but must be split before preparing a run; watch folders then queue at most that many files per
+run.
 Up to `MaxConcurrentPreviews` previews (default four; further ones get a 429 "PreviewBusy") and four TMDB
 calls can run concurrently.
 Regex patterns you write (regular-expression replacement, step conditions) have a 100 ms match timeout;

@@ -189,7 +189,9 @@ public sealed class WatchFolderService(IWatchFolderConfiguration configuration, 
         }
         foreach (var path in state.Observed.Keys.Where(path => !seen.Contains(path)).ToArray())
             state.Observed.Remove(path);
-        return result.OrderBy(f => f.Item1, StringComparer.Ordinal).Take(pipeline.Limits.MaxFilesPerRun).ToList();
+        var ordered = result.OrderBy(f => f.Item1, StringComparer.Ordinal);
+        var limit = pipeline.Limits.MaxFilesPerRun;
+        return (limit == RenameLimits.UnlimitedFiles ? ordered : ordered.Take(limit)).ToList();
     }
 
     private async IAsyncEnumerable<(string Path, long Size, long Ticks)> Files(string folder, bool recursive,

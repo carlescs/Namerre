@@ -178,8 +178,10 @@ Everything app-specific is under the `Namerre` section, bound to `NamerreOptions
   instead of trusting the request `Host`; set `AllowedHosts` to the public host too).
 - `Limits`: bound to the Application `RenameLimits` singleton; out-of-range values fail startup;
   signed-in `GET api/auth/session` reports them to the frontend's `WorkloadLimits`. Defaults:
-  ≤200 files and ≤32 plugin instances per run, ≤32 queued jobs, ≤4 concurrent previews
-  (`MaxConcurrentPreviews`; ceilings 2000/64/256/16); fixed regex
+  any number of files (`MaxFilesPerRun` 0 = `RenameLimits.UnlimitedFiles`; a positive value limits runs,
+  undo selections and each watch-folder batch; the frontend's `fileLimit` maps 0 to `Infinity`) and ≤32
+  plugin instances per run, ≤32 queued jobs, ≤4 concurrent previews (`MaxConcurrentPreviews`; ceilings
+  64/256/16); metadata selections are bounded by files × `MaxStepsPerRun`; fixed regex
   timeout 100 ms for user patterns (1 s for `ReleaseTagsPlugin`'s built-in ones), TMDB lookups 15 s overall (5 s per attempt).
 - `Authentication`, incl. optional `Oidc` single sign-on, e.g. Keycloak — see
   `Namerre.Api/Authentication/OidcLogin.cs`; the OIDC scheme is hidden by `OidcAwareSchemeProvider`
