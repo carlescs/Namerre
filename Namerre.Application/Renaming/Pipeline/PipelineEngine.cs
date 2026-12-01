@@ -84,18 +84,22 @@ public sealed class PipelineEngine
             if (results[i].CompanionOf is { } videoId && results[targets[videoId]].Numbered)
                 results[i] = results[i] with { Numbered = true };
         }
+        // Indexed so each file is compared only with the few paths that could be the same one, not with every
+        // file: a large collection would otherwise outlive a cancelled request and hold its preview slot.
+        var sources = new PathIndex<PreviewFile>(fileSystem, results, file => file.SourcePath);
+        var destinations = new PathIndex<PreviewFile>(fileSystem, results, file => file.TargetPath);
         for (var i = 0; i < results.Count; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var item = results[i];
             if (item.Issues.Count > 0) continue;
             var issues = item.Issues.ToList();
-            if (results.Any(other => other.Id != item.Id && fileSystem.SamePath(other.SourcePath, item.SourcePath)))
+            if (sources.Matching(item.SourcePath).Any(other => other.Id != item.Id))
                 issues.Add(new("DuplicateSource", "The same source file appears more than once."));
-            if (results.Any(other => other.Id != item.Id && fileSystem.SamePath(other.TargetPath, item.TargetPath)))
+            if (destinations.Matching(item.TargetPath).Any(other => other.Id != item.Id))
                 issues.Add(new("DuplicateTarget", "Multiple files resolve to this destination."));
             if (!item.Unchanged && fileSystem.Exists(item.TargetPath)
-                && !results.Any(other => fileSystem.SamePath(other.SourcePath, item.TargetPath)
-                    && !other.Unchanged && other.Issues.Count == 0))
+                && !sources.Matching(item.TargetPath).Any(other => !other.Unchanged && other.Issues.Count == 0))
                 issues.Add(new("TargetExists", "The destination already exists and will not be overwritten."));
             results[i] = item with { Issues = issues };
         }
@@ -114,14 +118,15 @@ public sealed class PipelineEngine
         var primary = computed.Where(file => file is not null).Select(file => file!).ToArray();
         static bool Moving(PreviewFile file) => !file.Unchanged && file.Issues.Count == 0;
         static bool Overridden(PreviewFile file) => file.Steps.Count > 0 && file.Steps[^1].TypeId == OverrideStepId;
-        var vacated = primary.Where(Moving).Select(file => file.SourcePath).ToArray();
+        var vacated = new PathIndex<string>(fileSystem, primary.Where(Moving).Select(file => file.SourcePath),
+            path => path);
         // Related files are named later; until then they hold their source paths.
-        var taken = primary.Where(file => !Moving(file)).Select(file => file.SourcePath)
+        var taken = new PathIndex<string>(fileSystem, primary.Where(file => !Moving(file)).Select(file => file.SourcePath)
             .Concat(request.Files.Where(file => companions.ContainsKey(file.Id)).Select(file => file.Path))
-            .Concat(primary.Where(file => Moving(file) && Overridden(file)).Select(file => file.TargetPath))
-            .ToList();
-        bool Taken(string path) => taken.Any(other => fileSystem.SamePath(other, path))
-            || (fileSystem.Exists(path) && !vacated.Any(source => fileSystem.SamePath(source, path)));
+            .Concat(primary.Where(file => Moving(file) && Overridden(file)).Select(file => file.TargetPath)),
+            path => path);
+        bool Taken(string path) => taken.Matching(path).Any()
+            || (fileSystem.Exists(path) && !vacated.Matching(path).Any());
         for (var index = 0; index < computed.Length; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -151,6 +156,37 @@ public sealed class PipelineEngine
             }
             taken.Add(computed[index]!.TargetPath);
         }
+    }
+
+    /// <summary>
+    /// Items keyed by a path, looked up with <see cref="IRenameFileSystem.SamePath"/>. Two paths can only be the same
+    /// when they are equal ignoring case, so only those are passed to it: a lookup costs a few comparisons, not one
+    /// per item.
+    /// </summary>
+    private sealed class PathIndex<T>
+    {
+        private readonly IRenameFileSystem fileSystem;
+        private readonly Func<T, string> pathOf;
+        private readonly Dictionary<string, List<T>> items = new(StringComparer.OrdinalIgnoreCase);
+
+        public PathIndex(IRenameFileSystem fileSystem, IEnumerable<T> items, Func<T, string> pathOf)
+        {
+            this.fileSystem = fileSystem;
+            this.pathOf = pathOf;
+            foreach (var item in items) Add(item);
+        }
+
+        public void Add(T item)
+        {
+            var path = pathOf(item);
+            if (!items.TryGetValue(path, out var bucket)) items[path] = bucket = [];
+            bucket.Add(item);
+        }
+
+        public IEnumerable<T> Matching(string path)
+            => items.TryGetValue(path, out var bucket)
+                ? bucket.Where(item => fileSystem.SamePath(pathOf(item), path))
+                : [];
     }
 
     /// <summary>
