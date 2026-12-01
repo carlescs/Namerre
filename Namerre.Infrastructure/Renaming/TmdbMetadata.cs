@@ -28,7 +28,7 @@ public sealed class TmdbMetadata(ITmdbClient client, IOptions<NamerreOptions> op
         if (request.Id is int chosen)
         {
             if (string.IsNullOrWhiteSpace(request.FileId) || string.IsNullOrWhiteSpace(request.InstanceId)
-                || request.FileId.Length > 100 || request.InstanceId.Length > 100
+                || request.FileId.Length > RenameLimits.MaxFileIdLength || request.InstanceId.Length > 100
                 || request.InputPath is null || request.OptionsHash is null
                 || request.OptionsHash.Length != 64 || !request.OptionsHash.All(Uri.IsHexDigit))
                 throw new RenameException("MissingBinding", "Confirmation requires fileId, instanceId, inputPath and optionsHash.");

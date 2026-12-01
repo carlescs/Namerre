@@ -228,7 +228,7 @@ public sealed class TmdbMetadataTests : IDisposable
     {
         Confirm() with { FileId = null },
         Confirm() with { FileId = " " },
-        Confirm() with { FileId = new string('f', 101) },
+        Confirm() with { FileId = new string('f', RenameLimits.MaxFileIdLength + 1) },
         Confirm() with { InstanceId = null },
         Confirm() with { InstanceId = new string('i', 101) },
         Confirm() with { InputPath = null },
