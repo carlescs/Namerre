@@ -223,7 +223,9 @@ public sealed class BoundedFileSystem(string? configuredRoot, string basePath) :
         }
         catch (ArgumentException)
         {
-            throw new RenameException("InvalidPath", "The path is invalid or outside the configured root.");
+            throw new RenameException("InvalidPath", NamingRules.ForbiddenCharacter(path) is { } character
+                ? $"File and folder names cannot contain {character} – remove or replace it."
+                : "The path is invalid or outside the configured root.");
         }
         catch (UnauthorizedAccessException)
         {

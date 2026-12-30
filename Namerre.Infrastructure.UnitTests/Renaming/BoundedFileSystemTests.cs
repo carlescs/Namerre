@@ -119,6 +119,19 @@ public sealed class BoundedFileSystemTests : IDisposable
         Assert.Equal(400, exception.Status);
     }
 
+    [Theory]
+    [InlineData("Movies/Kirby: Right Back at Ya S01E01.vob", "cannot contain :")]
+    [InlineData("Movies/What?.mkv", "cannot contain ?")]
+    [InlineData("../outside.txt", "outside the configured root")]
+    [InlineData("Movies/CON.txt", "outside the configured root")]
+    public void ResolveNamesTheForbiddenCharacter(string path, string message)
+    {
+        var exception = Assert.Throws<RenameException>(() => fileSystem.Resolve(path));
+
+        Assert.Equal("InvalidPath", exception.Code);
+        Assert.Contains(message, exception.Message);
+    }
+
     [Fact]
     public void InternalStagingNamesRequireAGuidSuffix()
     {
