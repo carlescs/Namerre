@@ -778,7 +778,9 @@ Plugins run on the server. Each enabled instance receives the preceding instance
 output, and the preview shows the intermediate names and final relative destination.
 Text, regex, case, and prefix/suffix steps preserve the extension and folder; a
 prefix or suffix is added around the name, before the extension. Regex replacements
-use .NET syntax, including `$1` and `${name}` captures. TMDB matches require explicit
+use .NET syntax, including `$1` and `${name}` captures. New names cannot contain
+`< > : " | ? *` on any platform, so they stay valid on Windows and network shares;
+the preview says which character to remove. TMDB matches require explicit
 confirmation and can optionally change the destination folder through templates.
 No files or directories are changed by previews.
 Files with a problem can be left out from the preview itself: **Leave out** on a problem
